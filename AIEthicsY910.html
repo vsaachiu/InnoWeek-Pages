@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Ethics Game: MYP Scenarios</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+            color: #1f2937;
+            min-height: 100vh;
+        }
+        /* Custom Tailwind Configuration */
+        .scenario-bubble {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 700;
+            user-select: none;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+        }
+
+        .bubble-initial {
+            background-color: #e5e7eb;
+            color: #6b7280;
+        }
+        .bubble-active {
+            background-color: #3b82f6;
+            color: white;
+            transform: scale(1.1);
+        }
+        .bubble-correct {
+            background-color: #10b981;
+            color: white;
+        }
+        .bubble-incorrect {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        .choice-button {
+            transition: all 0.15s ease;
+        }
+
+        .choice-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.5);
+        }
+
+        .choice-button:disabled {
+            cursor: not-allowed;
+            /* No opacity reduction when disabled for clear highlighting */
+        }
+
+        /* Responsive Layout Adjustments */
+        @media (max-width: 768px) {
+            .scenario-bubbles {
+                overflow-x: auto;
+                justify-content: flex-start;
+                padding-bottom: 8px; /* For scrollbar visibility */
+            }
+            .scenario-bubble {
+                min-width: 32px;
+                min-height: 32px;
+                margin-right: 8px;
+            }
+            .content-card {
+                padding: 1rem;
+            }
+            .choice-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- Header and Stats -->
+    <div class="sticky top-0 bg-white p-4 mb-6 rounded-xl shadow-lg z-10">
+        <h1 class="text-3xl font-bold text-gray-800">MYP AI Ethics Challenge</h1>
+        <div class="flex justify-between items-center mt-3 text-lg font-semibold text-gray-700">
+            <div id="scoreDisplay">Score: 0 / 0</div>
+            <button id="randomButton" class="text-sm bg-purple-600 text-white px-3 py-1 rounded-full font-bold hover:bg-purple-700 transition duration-150 shadow-md">
+                RANDOM SCENARIO
+            </button>
+            <div id="timerDisplay" class="text-blue-600">Time: 0:00</div>
+        </div>
+    </div>
+
+    <!-- Scenario Bubbles Navigation -->
+    <div id="scenarioBubbles" class="scenario-bubbles flex space-x-3 mb-8 overflow-x-auto justify-center">
+        <!-- Bubbles will be injected here -->
+    </div>
+
+    <!-- Scenario Card -->
+    <div id="scenarioCard" class="content-card bg-white p-6 md:p-10 rounded-xl shadow-xl border-t-4 border-blue-500 min-h-[500px]">
+        <h2 id="scenarioTitle" class="text-2xl md:text-3xl font-bold mb-4 text-gray-800">Select a Scenario to Begin</h2>
+
+        <div id="scenarioContent" class="text-gray-600 space-y-4">
+            <p>Welcome to the AI Ethics Game! Click on any numbered bubble above to start evaluating a scenario, or hit the <strong>RANDOM SCENARIO</strong> button.</p>
+            <p class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700">
+                <strong>Scoring Key:</strong> 1 = Acceptable (Green), 2 = Not Acceptable (Red), 3 = "It Depends" (Yellow)
+            </p>
+            <p class="font-semibold text-sm text-gray-500">
+                (Data loaded from $\texttt{Y9-10 AI Scenarios Web App - SCENARIOS.tsv}$ is used below.)
+            </p>
+        </div>
+
+        <!-- Decision Area -->
+        <div id="decisionArea" class="mt-8 hidden">
+            <h3 class="text-xl font-semibold mb-3 text-gray-800">What is the ethical verdict?</h3>
+            <div class="grid grid-cols-3 gap-4 choice-grid">
+                <button data-value="1" class="choice-button bg-green-500 text-white p-4 rounded-lg font-bold focus:outline-none">
+                    Acceptable
+                </button>
+                <button data-value="2" class="choice-button bg-red-500 text-white p-4 rounded-lg font-bold focus:outline-none">
+                    Not Acceptable
+                </button>
+                <button data-value="3" class="choice-button bg-yellow-500 text-white p-4 rounded-lg font-bold focus:outline-none">
+                    It Depends
+                </button>
+            </div>
+
+            <h3 class="text-xl font-semibold mt-6 mb-3 text-gray-800">Explain your reasoning (Optional)</h3>
+            <textarea id="explanationBox" rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+
+            <button id="checkButton" class="w-full mt-4 p-4 bg-blue-600 text-white text-xl font-bold rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300">
+                CHECK ANSWER
+            </button>
+        </div>
+
+        <!-- Feedback Area -->
+        <div id="feedbackArea" class="mt-8 hidden p-5 border-l-4 rounded-r-lg">
+            <h3 class="text-2xl font-bold mb-3">Feedback:</h3>
+            <p id="feedbackVerdict" class="text-xl font-semibold mb-3"></p>
+            <div class="bg-gray-100 p-4 rounded-lg">
+                <h4 class="font-bold text-gray-700">Official Guidance:</h4>
+                <p id="officialGuidance" class="text-gray-600 mt-2"></p>
+            </div>
+            <div class="mt-4">
+                <h4 class="font-bold text-gray-700">Your Explanation:</h4>
+                <p id="userExplanation" class="text-gray-600 italic mt-2"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data parsed from the TSV file
+        // NOTE: The Answer column corresponds to the Ethical Score (1, 2, or 3)
+        const SCENARIOS = [
+            { id: 1, title: "Translation for Assessment", scenario: "<em>Jason</em> is rushing to finish his MYP Design project report. His primary writing language is Chinese, and the report is due in English. He writes the entire 500-word analysis in Chinese and then uses a popular AI tool to translate the whole document into flawless, academic English for submission to Ms. Lee.", guidance: "The purpose of an English-language assessment is to certify the student's ability in that language. Since the AI performed the complex linguistic work of translation, the final product is not an authentic demonstration of Jason's English communication skills. This is academic misconduct.", answer: 2 },
+            { id: 2, title: "Disclosing Personal Secrets", scenario: "<em>Chloe</em> is feeling overwhelmed by the pressure of her school workload and extracurriculars in Hong Kong. She decides to use a popular, free AI chatbot, treating it like a personal diary and therapist. She shares highly sensitive information, including names of friends, details about family problems, and her home address.", guidance: "AI chatbots are algorithms, not professional counselors, and your data is often used for training. Disclosing sensitive personal information (especially names and locations) to any unsecure online platform carries significant privacy and safety risks. Chloe should seek support from a trusted human adult, like a school counselor or teacher.", answer: 2 },
+            { id: 3, title: "Forming a Romantic Attachment", scenario: "<em>Ethan</em> has created a personalized AI chat character, which he calls 'Aiko.' He talks to Aiko every evening, relying on its scripted compliments and validation. Ethan now treats Aiko as his secret crush or girlfriend, preferring to talk to the bot in the library rather than spending time with his friends during their lunch breaks in the piazza.", guidance: "AI chatbots are incapable of genuine feelings, consciousness, or human reciprocal relationships. Forming a deep emotional or romantic bond with an algorithm can prevent Ethan from developing healthy social skills and emotional resilience in real-world human interactions. It is essential to maintain clear boundaries between technology and human connection.", answer: 2 },
+            { id: 4, title: "Creating an Essay Structure", scenario: "<em>Anya</em> is starting a big English essay and feels overwhelmed. She asks an AI to generate a basic outline (e.g., Introduction, Supporting Idea 1, Conclusion). She then fills this template with her own research, ideas, and writing.", guidance: "Using an AI template for a basic framework is like looking at a sample structure in a textbook. She must acknowledge the use, and all the content and thinking must be her own.", answer: 1 },
+            { id: 5, title: "Using AI-Generated Quotes", scenario: "<em>Ben</em> needs quotes from a specific historian's book for his History project. He asks an AI to provide relevant quotes, then copies them directly into his work, citing the book, but he hasn't actually read the book himself.", guidance: "He is responsible for every source he cites. AI can 'hallucinate' (invent) quotes or take them out of context. He must read the original source to verify and understand the quote's context.", answer: 2 },
+            { id: 6, title: "Creating Your Research Question", scenario: "<em>Phoebe</em> is stuck on an idea for her Personal Project. She types her general interests into an AI and instructs it to 'develop a project question for a Year 9 student.' She submits the AI's question to her supervisor as her own.", guidance: "Developing the research question is a core skill. The question must be driven by Phoebe's personal interest, not an algorithm's choice. She should discuss this with her teacher, not the AI.", answer: 2 },
+            { id: 7, title: "Using AI Essay as a Model", scenario: "<em>Kenji</em> is unsure how to approach his Global Politics essay. He asks an AI to write a sample essay on a similar topic, reads it, and then rewrites it in his own words, keeping the AI's structure and main analytical arguments.", guidance: "This is a serious form of plagiarism. Even if he changes the words, the core thinking, analysis, and structure are not his. This is the same as finding an essay online and using its ideas.", answer: 2 },
+            { id: 8, title: "Rewriting Your Essay with AI", scenario: "<em>Layla</em> finishes her first draft but feels the writing is weak. She pastes the entire draft into an AI and prompts it to 'rewrite this to improve flow and sound more formal.' She submits the new, AI-generated version for assessment.", guidance: "The assessment is measuring Layla's ability to write and express complex ideas. When an AI rewrites the work, it is no longer Layla's authentic work and must not be submitted.", answer: 2 },
+            { id: 9, title: "Hiding Your Use of AI", scenario: "For his Visual Arts process journal, <em>Ethan</em> uses an AI image generator to create a core concept design. When asked about his creative process, he fabricates a story about how he sketched it by hand, deliberately hiding the AI tool.", guidance: "The core principle of ethical AI use is transparency. He must inform his supervisor about how and when AI was used. Hiding AI use is always misconduct, even if the use itself would have been acceptable.", answer: 2 },
+            { id: 10, title: "Generating Your Reflection", scenario: "<em>Tsz-Wai</em> is behind on his project reflection. He asks an AI to 'write a reflection on the process of writing a research paper,' copies the output, and pastes it into his reflection journal.", guidance: "This is fabrication. Reflection requires Tsz-Wai to think about <em>his</em> unique journey, what <em>he</em> learned, and the challenges <em>he</em> faced. AI cannot reflect for him.", answer: 2 },
+            { id: 11, title: "Using a Model Paragraph", scenario: "<em>Sofia</em> is struggling with the opening of her Economics essay. She asks an AI to generate a sample introductory paragraph to see its structure and flow, then writes her own original introduction using her own arguments.", guidance: "This can be acceptable for inspiration. However, she must be careful—if AI is synthesizing her arguments (especially in a conclusion), it's doing her high-level thinking for her, which is not allowed.", answer: 3 },
+            { id: 12, title: "Getting AI Feedback", scenario: "<em>Daniel</em> finishes his Math IA draft. He uploads it to an AI and asks it to 'grade this against the MYP criteria and provide feedback' before showing it to his teacher.", guidance: "Using AI for practice feedback can be a valuable educational tool. However, for official MYP drafts, the primary feedback should come from the teacher, who is better placed to provide guidance within the assessment rules.", answer: 3 },
+            { id: 13, title: "Summarizing a Difficult Source", scenario: "For her Year 10 History project on the handover of Hong Kong, <em>Mei-Ling</em> finds a long, complex government white paper. She uses an AI tool to summarize its main arguments and identify key dates. She then reads the original paper to fully understand the context, writes her essay in her own words, and cites the white paper correctly.", guidance: "This is efficient. She is using the summary as a guide to focus her reading and understanding. The core work—reading, critical thinking, and writing—is still hers.", answer: 1 },
+            { id: 14, title: "Exploring Counter-Arguments", scenario: "<em>Jason</em> is preparing for a persuasive essay on plastic waste in Tsim Sha Tsui. He asks an AI for a summary of potential counter-arguments against banning single-use plastics. He then uses these ideas to research new data and develop a stronger, more balanced paper.", guidance: "AI can expose him to different perspectives he hadn't considered, which is excellent for deep thinking. He must then research and build on these ideas himself, not just copy them.", answer: 1 },
+            { id: 15, title: "Improving Grammar and Sentences", scenario: "Before submitting his Business Management report, <em>Sam</em> uses an AI writing assistant to check for spelling and fix minor grammar errors, but he carefully rejects any suggestion that changes his meaning or analysis.", guidance: "Minor corrections to grammar and spelling are acceptable, similar to using a built-in word processor checker. However, if the tool starts improving the <em>content</em> or <em>message</em>, it's doing the student's thinking.", answer: 1 }
+        ];
+
+        let gameState = {
+            currentScenario: null,
+            score: 0,
+            totalAnswered: 0,
+            answeredScenarios: {}, // Stores the user's answer and correctness for each scenario ID
+            timerId: null,
+            startTime: 0,
+            elapsedTime: 0
+        };
+
+        // --- DOM Elements ---
+        const bubblesContainer = document.getElementById('scenarioBubbles');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const scenarioTitle = document.getElementById('scenarioTitle');
+        const scenarioContent = document.getElementById('scenarioContent');
+        const decisionArea = document.getElementById('decisionArea');
+        const feedbackArea = document.getElementById('feedbackArea');
+        const checkButton = document.getElementById('checkButton');
+        const choiceButtons = document.querySelectorAll('.choice-button');
+        const explanationBox = document.getElementById('explanationBox');
+        const randomButton = document.getElementById('randomButton'); // Get the new button
+
+        // --- Functions ---
+
+        /**
+         * Initializes the game by creating scenario bubbles and starting the timer.
+         */
+        function initializeGame() {
+            SCENARIOS.forEach(scenario => {
+                const bubble = document.createElement('div');
+                bubble.id = `bubble-${scenario.id}`;
+                bubble.className = 'scenario-bubble bubble-initial';
+                bubble.textContent = scenario.id;
+                bubble.dataset.id = scenario.id;
+                bubble.addEventListener('click', () => loadScenario(scenario.id));
+                bubblesContainer.appendChild(bubble);
+            });
+
+            gameState.startTime = Date.now();
+            gameState.timerId = setInterval(updateTimer, 1000);
+            updateScoreDisplay();
+        }
+
+        /**
+         * Loads the content for the selected scenario ID.
+         * @param {number} id - The ID of the scenario to load.
+         */
+        function loadScenario(id) {
+            const scenario = SCENARIOS.find(s => s.id === id);
+            if (!scenario) return;
+
+            // Remove active state from previous bubble
+            if (gameState.currentScenario) {
+                const prevBubble = document.getElementById(`bubble-${gameState.currentScenario.id}`);
+                if (prevBubble && !gameState.answeredScenarios[gameState.currentScenario.id]) {
+                    prevBubble.classList.remove('bubble-active');
+                    prevBubble.classList.add('bubble-initial');
+                }
+            }
+
+            gameState.currentScenario = scenario;
+            scenarioTitle.textContent = `${scenario.id}. ${scenario.title}`;
+            scenarioContent.innerHTML = `<p class="text-xl md:text-2xl font-medium text-gray-800">${scenario.scenario}</p>`;
+
+            // Set active state on current bubble
+            const currentBubble = document.getElementById(`bubble-${id}`);
+            if (currentBubble && !gameState.answeredScenarios[id]) {
+                currentBubble.classList.remove('bubble-initial');
+                currentBubble.classList.add('bubble-active');
+            }
+
+            // --- Decision and Feedback Logic ---
+            const answeredState = gameState.answeredScenarios[id];
+
+            // 1. Reset buttons and fields regardless of answered state
+            resetDecisionArea();
+            decisionArea.classList.remove('hidden');
+
+            if (answeredState) {
+                // If answered, show feedback and disable buttons (REVIEW MODE)
+                showFeedback(answeredState.correct, answeredState.userChoice, answeredState.explanation);
+                feedbackArea.classList.remove('hidden');
+                checkButton.classList.add('hidden');
+            } else {
+                // If NOT answered (NEW SCENARIO MODE)
+                feedbackArea.classList.add('hidden');
+                checkButton.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Loads a random scenario that has not been answered yet.
+         */
+        function loadRandomUnansweredScenario() {
+            const answeredIds = Object.keys(gameState.answeredScenarios).map(Number);
+            const allIds = SCENARIOS.map(s => s.id);
+            const unansweredIds = allIds.filter(id => !answeredIds.includes(id));
+
+            if (unansweredIds.length === 0) {
+                alert('You have answered all scenarios! Great job!');
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * unansweredIds.length);
+            const randomId = unansweredIds[randomIndex];
+            loadScenario(randomId);
+        }
+
+        /**
+         * Resets the UI elements in the decision area.
+         */
+        function resetDecisionArea() {
+            explanationBox.value = '';
+            choiceButtons.forEach(btn => {
+                btn.classList.remove('ring-4', 'ring-blue-400', 'ring-green-400', 'ring-red-400', 'ring-yellow-400', 'shadow-lg');
+
+                // Reset background colors correctly based on data-value (500 shade)
+                const val = parseInt(btn.dataset.value);
+                btn.classList.remove('bg-green-700', 'bg-red-700', 'bg-yellow-700');
+                if (val === 1) btn.classList.replace('bg-green-700', 'bg-green-500') || btn.classList.add('bg-green-500');
+                else if (val === 2) btn.classList.replace('bg-red-700', 'bg-red-500') || btn.classList.add('bg-red-500');
+                else if (val === 3) btn.classList.replace('bg-yellow-700', 'bg-yellow-500') || btn.classList.add('bg-yellow-500');
+
+                btn.disabled = false;
+                btn.dataset.selected = 'false';
+                btn.classList.remove('opacity-70'); // Ensure buttons are fully visible for selection
+            });
+            checkButton.textContent = 'CHECK ANSWER';
+            checkButton.onclick = checkAnswer;
+        }
+
+        /**
+         * Handles the user selecting one of the three choice buttons.
+         * @param {Event} e - The click event.
+         */
+        function handleChoiceClick(e) {
+            // Only allow selection if buttons are NOT disabled
+            if (e.target.disabled) return;
+
+            choiceButtons.forEach(btn => {
+                btn.dataset.selected = 'false';
+                btn.classList.remove('ring-4', 'ring-blue-400', 'shadow-lg');
+            });
+
+            e.target.dataset.selected = 'true';
+            e.target.classList.add('ring-4', 'ring-blue-400', 'shadow-lg');
+        }
+
+        /**
+         * Checks the user's selected answer against the correct answer.
+         */
+        function checkAnswer() {
+            const selectedButton = document.querySelector('.choice-button[data-selected="true"]');
+            if (!selectedButton || !gameState.currentScenario) {
+                alert('Please select an answer before checking!');
+                return;
+            }
+
+            const userChoice = parseInt(selectedButton.dataset.value);
+            const correctAnswer = gameState.currentScenario.answer;
+            const isCorrect = userChoice === correctAnswer;
+            const explanation = explanationBox.value.trim();
+
+            // 1. Update Game State
+            if (!gameState.answeredScenarios[gameState.currentScenario.id]) {
+                gameState.totalAnswered++;
+                if (isCorrect) {
+                    gameState.score++;
+                }
+            }
+
+            gameState.answeredScenarios[gameState.currentScenario.id] = {
+                userChoice: userChoice,
+                correct: isCorrect,
+                explanation: explanation
+            };
+
+            // 2. Update UI (Bubble and Score)
+            updateBubble(gameState.currentScenario.id, isCorrect);
+            updateScoreDisplay();
+
+            // 3. Display Feedback
+            showFeedback(isCorrect, userChoice, explanation);
+            feedbackArea.classList.remove('hidden');
+            checkButton.classList.add('hidden');
+        }
+
+        /**
+         * Updates the status of the scenario bubble (green/red).
+         * @param {number} id - Scenario ID.
+         * @param {boolean} isCorrect - Whether the user's answer was correct.
+         */
+        function updateBubble(id, isCorrect) {
+            const bubble = document.getElementById(`bubble-${id}`);
+            if (bubble) {
+                bubble.classList.remove('bubble-active', 'bubble-initial');
+                bubble.classList.add(isCorrect ? 'bubble-correct' : 'bubble-incorrect');
+            }
+        }
+
+        /**
+         * Updates the score displayed at the top.
+         */
+        function updateScoreDisplay() {
+            scoreDisplay.textContent = `Score: ${gameState.score} / ${gameState.totalAnswered}`;
+        }
+
+        /**
+         * Displays the feedback area with the correct answer and guidance, and handles button state.
+         * This function is called both immediately after answering and when reviewing an answered scenario.
+         * @param {boolean} isCorrect - Whether the user's answer was correct.
+         * @param {number} userChoice - The user's selected value (1, 2, or 3).
+         * @param {string} explanation - The user's typed explanation.
+         */
+        function showFeedback(isCorrect, userChoice, explanation) {
+            const correctAnswer = gameState.currentScenario.answer;
+            const guidance = gameState.currentScenario.guidance;
+            const answerText = (val) => {
+                if (val === 1) return 'Acceptable';
+                if (val === 2) return 'Not Acceptable';
+                return 'It Depends';
+            };
+
+            // --- Feedback Text and Color ---
+            if (isCorrect) {
+                feedbackArea.classList.remove('border-red-500');
+                feedbackArea.classList.add('border-green-500');
+                document.getElementById('feedbackVerdict').textContent = `Correct! You chose ${answerText(userChoice)}.`;
+                document.getElementById('feedbackVerdict').classList.add('text-green-600');
+                document.getElementById('feedbackVerdict').classList.remove('text-red-600');
+            } else {
+                feedbackArea.classList.remove('border-green-500');
+                feedbackArea.classList.add('border-red-500');
+                document.getElementById('feedbackVerdict').textContent = `Incorrect. You chose ${answerText(userChoice)}. The correct answer is ${answerText(correctAnswer)}.`;
+                document.getElementById('feedbackVerdict').classList.add('text-red-600');
+                document.getElementById('feedbackVerdict').classList.remove('text-green-600');
+            }
+
+            document.getElementById('officialGuidance').textContent = guidance;
+            document.getElementById('userExplanation').textContent = explanation || "No explanation provided.";
+
+            // --- Button State and Highlighting ---
+            choiceButtons.forEach(btn => {
+                btn.disabled = true;
+                const btnValue = parseInt(btn.dataset.value);
+
+                // Highlight Correct Answer (Green Ring and Darker Background)
+                if (btnValue === correctAnswer) {
+                    btn.classList.add('ring-4', 'ring-green-400', 'shadow-lg');
+                    // Change background to darker shade (700)
+                    if (btnValue === 1) btn.classList.replace('bg-green-500', 'bg-green-700');
+                    else if (btnValue === 2) btn.classList.replace('bg-red-500', 'bg-red-700');
+                    else if (btnValue === 3) btn.classList.replace('bg-yellow-500', 'bg-yellow-700');
+                }
+
+                // Highlight User's Choice (Blue Ring)
+                if (btnValue === userChoice) {
+                     btn.classList.add('ring-4', 'ring-blue-400', 'shadow-lg');
+                }
+            });
+
+            // Set explanation box content when reviewing
+            explanationBox.value = explanation;
+        }
+
+        /**
+         * Updates the continuous timer.
+         */
+        function updateTimer() {
+            const now = Date.now();
+            gameState.elapsedTime = Math.floor((now - gameState.startTime) / 1000);
+            const minutes = Math.floor(gameState.elapsedTime / 60);
+            const seconds = gameState.elapsedTime % 60;
+            const formattedTime = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            timerDisplay.textContent = `Time: ${formattedTime}`;
+        }
+
+        // --- Event Listeners and Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            choiceButtons.forEach(btn => {
+                btn.addEventListener('click', handleChoiceClick);
+            });
+
+            checkButton.addEventListener('click', checkAnswer);
+            randomButton.addEventListener('click', loadRandomUnansweredScenario); // Attach listener to the new button
+
+            initializeGame();
+        });
+    </script>
+</body>
+</html>

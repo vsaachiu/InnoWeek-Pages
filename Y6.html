@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Y6 Mindful Innovation Week</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles to ensure it looks sharp and fits on screen */
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f7f9fb;
+            height: 100vh; /* Use viewport height for single-screen fit */
+            overflow: auto; /* Allow scrolling if necessary, but aim for fit */
+        }
+        .vsa-blue { color: #1e3a8a; } /* Deep Blue */
+        .vsa-red { background-color: #b91c1c; } /* Deep Red */
+        .vsa-red-text { color: #b91c1c; } /* Deep Red Text */
+        .vsa-blue-bg { background-color: #1e3a8a; } /* Deep Blue Background */
+        .card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="flex flex-col items-center justify-center p-4 sm:p-8 bg-gray-50 min-h-full">
+        <div class="max-w-4xl w-full mx-auto text-center">
+            
+            <!-- Header & Title -->
+            <h1 class="text-4xl sm:text-5xl font-extrabold vsa-blue-text tracking-tighter mb-2">
+                Year 6 Innovation Week
+            </h1>
+            <h2 class="text-2xl font-semibold text-gray-700 mb-8">
+                Mindful Innovation
+            </h2>
+
+            <!-- Program Summary -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                <div class="card p-5 rounded-xl bg-white border-t-4 border-b-4 border-red-600">
+                    <p class="text-4xl font-extrabold vsa-red-text mb-2">1</p>
+                    <h3 class="text-lg font-bold vsa-blue-text mb-1">Emotional Green Zone</h3>
+                    <p class="text-sm text-gray-600">Explore how lines, shapes, and colours convey emotion and practice self-regulation strategies to find your "Green Zone."</p>
+                </div>
+                <div class="card p-5 rounded-xl bg-white border-t-4 border-b-4 border-red-600">
+                    <p class="text-4xl font-extrabold vsa-red-text mb-2">2</p>
+                    <h3 class="text-lg font-bold vsa-blue-text mb-1">3D Design Challenge</h3>
+                    <p class="text-sm text-gray-600">Think like a designer! Use Tinkercad to create an innovative 3D-printed tool or virtual space for wellness and self-regulation.</p>
+                </div>
+                <div class="card p-5 rounded-xl bg-white border-t-4 border-b-4 border-red-600">
+                    <p class="text-4xl font-extrabold vsa-red-text mb-2">3</p>
+                    <h3 class="text-lg font-bold vsa-blue-text mb-1">Pitch & Showcase</h3>
+                    <p class="text-sm text-gray-600">Finalise your design and present it. High achievers: create a marketing ad or user manual in Canva, and share your innovative solution with the class!</p>
+                </div>
+            </div>
+
+
+            <!-- Excitement Block -->
+            <div class="vsa-blue-bg text-white p-6 rounded-xl card">
+                <h3 class="text-3xl font-bold mb-3">Your Mission: Design for a 3D Tool for Better Mind</h3>
+                <p class="text-lg mb-4 font-light">
+                    This is your chance to combine <strong>creativity, engineering, and empathy</strong> to solve a real human challenge: mental well-being. You will leave this week with hands-on skills in <strong>3D modelling (Tinkercad)</strong> and professional presentation design (Canva).
+                </p>
+                <div class="flex items-center justify-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-yellow-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <p class="text-xl font-bold text-yellow-300">Ready to innovate? Let's build!</p>
+                </div>
+            </div>
+            
+
+            <!-- Footer Note -->
+            <p class="mt-6 text-xs text-gray-500">
+                A dedicated, hands-on program brought to you by Novalearn.
+            </p>
+            
+        </div>
+    </div>
+
+</body>
+</html>
